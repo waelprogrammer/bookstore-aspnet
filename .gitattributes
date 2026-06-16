@@ -1,0 +1,10 @@
+# Normalize line endings on commit; check out native on each OS.
+* text=auto
+
+# Treat known binary types as binary.
+*.mdf binary
+*.ldf binary
+*.png binary
+*.jpg binary
+*.gif binary
+*.ico binary
