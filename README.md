@@ -11,10 +11,6 @@ managing books, orders, inventory, users, and activity logs.
   <img alt="SQL Server" src="https://img.shields.io/badge/SQL%20Server-LocalDB-CC2927">
 </p>
 
-> The codebase ships with extensive, page-by-page documentation in
-> [`docs/`](docs/README.md) — every page's markup and code-behind is explained
-> line by line.
-
 ---
 
 ## Features
@@ -44,7 +40,7 @@ A single page with seven tabs:
 | Language    | C# (.NET Framework 4.7.2)                                  |
 | Web         | ASP.NET Web Forms (`.aspx` + code-behind)                  |
 | Data        | SQL Server LocalDB, accessed with `System.Data.SqlClient` |
-| Auth        | Forms Authentication + PBKDF2-SHA256 password hashing      |
+| Auth        | Forms Authentication + BCrypt password hashing            |
 | Styling     | Hand-written CSS (`Styles/Site.css`)                       |
 
 ---
@@ -55,14 +51,14 @@ A single page with seven tabs:
   is **parameterized** — there is no string-concatenated SQL anywhere.
 - **`App_Code/Models.cs`** holds plain data classes (one per table / view) that
   pages read instead of raw `DataReader` columns.
-- **`App_Code/Auth.cs`** contains `PasswordHasher` (PBKDF2-SHA256, 100,000
-  iterations, per-secret random salt) and `CurrentUser` (session-backed identity:
+- **`App_Code/Auth.cs`** contains `PasswordHasher` (BCrypt, via the
+  `BCrypt.Net-Next` NuGet package) and `CurrentUser` (session-backed identity:
   `IsLoggedIn`, `InRole`, `SignIn`, `SignOut`).
 - Shared UI helpers (`HeaderNav`, `NavMenu`, `NotificationWidget`) render
   login-state-aware navigation across every page.
 
 ### Security highlights
-- Passwords **and** security answers are hashed with PBKDF2 — raw secrets are
+- Passwords **and** security answers are hashed with BCrypt — raw secrets are
   never stored.
 - All SQL is parameterized (SQL-injection safe).
 - User-supplied text is HTML-encoded before display (stored-XSS safe).
@@ -92,10 +88,9 @@ scripts:
    `(localdb)\MSSQLLocalDB`.
 2. Create a database named **`BookDB`** (its `.mdf` should live in the project's
    `App_Data` folder so the connection string resolves it via `|DataDirectory|`).
-3. Run [`Database/schema.sql`](Database/schema.sql) — creates all tables and
-   seeds roles + categories.
-4. Run [`Database/seed-books.sql`](Database/seed-books.sql) — loads ~37 real
-   titles with cover art.
+3. Run [`Database/setup.sql`](Database/setup.sql) — one file that drops any old
+   tables, creates all tables, seeds roles + categories, and loads the book
+   catalogue. (Re-running it rebuilds a clean database and removes old users.)
 
 The connection string lives in [`Web.config`](Web.config) and uses
 `|DataDirectory|\BookDB.mdf`; adjust it if your database lives elsewhere.
@@ -134,9 +129,7 @@ Pages/                     # storefront + admin pages (.aspx + code-behind)
 
 Styles/Site.css            # site styling
 Database/
-  schema.sql               # full schema + lookup seed (run first)
-  seed-books.sql           # catalogue data (run second)
-docs/                      # line-by-line documentation, one file per page
+  setup.sql                # one-file setup: drop + schema + seed + catalogue
 ```
 
 ---

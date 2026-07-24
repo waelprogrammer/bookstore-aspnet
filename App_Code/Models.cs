@@ -1,19 +1,9 @@
 using System;
 
-// =========================================================================
-// Models.cs — All Data Classes
-// -------------------------------------------------------------------------
-// Each class here is a "blueprint" for one row in the database (or a
-// combination of rows from a JOIN). Pages receive these objects from
-// DataAccess and read their properties instead of raw database values.
-//
-// Two special static classes at the bottom (Roles, OrderStatuses) hold
-// string constants so we never have to type "Admin" or "Pending" as a
-// raw string — typos would silently cause bugs.
-// =========================================================================
+
 namespace BookStore
 {
-    // Maps to the Roles table (Admin, Customer)
+
     public class Role
     {
         public int RoleId { get; set; }
@@ -30,7 +20,7 @@ namespace BookStore
         public string Address { get; set; }
         public int RoleId { get; set; }
         public string RoleName { get; set; }
-        // Used by the forgot-password flow to verify account ownership.
+
         public string SecurityQuestion { get; set; }
         public string SecurityAnswerHash { get; set; }
     }
@@ -73,8 +63,7 @@ namespace BookStore
         public string ImageUrl { get; set; }
         public int StockQuantity { get; set; }
 
-        // Computed property — not stored in the DB; calculated on demand.
-        // Pages use item.LineTotal instead of writing item.Price * item.Quantity everywhere.
+
         public decimal LineTotal { get { return Price * Quantity; } }
     }
 
@@ -97,12 +86,12 @@ namespace BookStore
         public int OrderId { get; set; }
         public int BookId { get; set; }
         public int Quantity { get; set; }
-        public decimal Price { get; set; }     // Price at the time of the order (not the book's current price)
+        public decimal Price { get; set; }     
         public string Title { get; set; }
         public string Author { get; set; }
         public string ImageUrl { get; set; }
 
-        // Same computed property as CartItem — row total without repeating the formula
+
         public decimal LineTotal { get { return Price * Quantity; } }
     }
 
@@ -161,11 +150,6 @@ namespace BookStore
         public string Details { get; set; }
         public DateTime CreatedAt { get; set; }
 
-        // What the admin sees in the "Who" column:
-        //  - a registered user  -> their account email
-        //  - a contact-form guest -> the email they typed (stored in Details
-        //    as "Name <email>: message")
-        //  - otherwise -> "Guest"
         public string Who
         {
             get
@@ -254,16 +238,14 @@ namespace BookStore
         public DateTime CreatedAt { get; set; }
     }
 
-    // String constants for role names.
-    // Use Roles.Admin instead of the raw string "Admin" so a typo becomes a compile error, not a silent bug.
+
     public static class Roles
     {
         public const string Admin     = "Admin";
         public const string Customer  = "Customer";
     }
 
-    // String constants for order status values stored in the OrderStatus column.
-    // Use OrderStatuses.Paid instead of "Paid" for the same reason as Roles above.
+
     public static class OrderStatuses
     {
         public const string Pending   = "Pending";

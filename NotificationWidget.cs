@@ -4,16 +4,7 @@ using System.Web;
 
 namespace BookStore
 {
-    // =========================================================================
-    // NotificationWidget — site-wide notification bell with a dropdown panel.
-    // -------------------------------------------------------------------------
-    // Any page shows it via HeaderNav (which calls Render()).
-    // Clicking the bell opens a small panel with the most recent notifications
-    // plus a "See all" link to the full Notifications page.
-    //
-    // Returns plain HTML (+ tiny inline CSS/JS) so it works on every page
-    // without per-page server-control wiring.
-    // =========================================================================
+
     public static class NotificationWidget
     {
         private const int PreviewCount = 5;
@@ -30,7 +21,7 @@ namespace BookStore
 
             var sb = new StringBuilder();
 
-            // Styles + toggle script (one bell per page, so defining once is fine)
+
             sb.Append("<style>");
             sb.Append(".bs-notif{position:relative;display:inline-block}");
             sb.Append(".bs-notif-badge{position:absolute;top:-8px;right:-10px;background:var(--accent-orange);color:#fff;font-size:11px;font-weight:700;padding:2px 6px;border-radius:var(--r-pill)}");

@@ -7,49 +7,22 @@ using System.Web;
 
 namespace BookStore
 {
-    // =========================================================================
-    // DataAccess — the ONLY file that talks to SQL Server.
-    // Every page calls methods here. No page writes SQL directly.
-    //
-    // Pattern used in every method:
-    //   using (SqlConnection conn = GetConnection())
-    //   {
-    //       try
-    //       {
-    //           conn.Open();
-    //           SqlCommand cmd = conn.CreateCommand();
-    //           cmd.CommandType = CommandType.Text;
-    //           cmd.CommandText = "SQL HERE";
-    //           cmd.Parameters.AddWithValue("@param", value);
-    //           // execute, read results
-    //           cmd.Dispose();
-    //           conn.Close();
-    //       }
-    //       catch (Exception ex)
-    //       {
-    //           // show the error to the browser as a JS alert
-    //       }
-    //   }
-    //
-    // All SQL uses @parameters — never string concatenation — to prevent SQL injection.
-    // =========================================================================
+    
     public static class DataAccess
     {
-        // Connection string is stored in Web.config under <connectionStrings>
+
         private static string CS
         {
             get { return ConfigurationManager.ConnectionStrings["BookStoreDB"].ConnectionString; }
         }
 
-        // Creates and returns a new (not yet opened) database connection
+
         private static SqlConnection GetConnection()
         {
             return new SqlConnection(CS);
         }
 
-        // ============================================================================
-        // ROLES
-        // ============================================================================
+
 
         public static List<Role> GetAllRoles()
         {
@@ -97,8 +70,7 @@ namespace BookStore
 
                     object result = cmd.ExecuteScalar();
 
-                    // DBNull.Value : check for the value if it is null
-                    // result != null : check for the return of ExecuteScalar() : like if no role exist it return Null
+                    
                     if (result != null && result != DBNull.Value)
                     {
                         roleId = Convert.ToInt32(result);
@@ -115,11 +87,7 @@ namespace BookStore
             return roleId;
         }
 
-        // ============================================================================
-        // USERS
-        // ============================================================================
 
-        // Private helper: converts one reader row into a User object
         private static User MapUser(SqlDataReader r)
         {
             return new User
@@ -131,30 +99,26 @@ namespace BookStore
                 Phone        = r["Phone"]    == DBNull.Value ? "" : r["Phone"].ToString(),
                 Address      = r["Address"]  == DBNull.Value ? "" : r["Address"].ToString(),
                 RoleId       = (int)r["RoleId"],
-                // RoleName check if the column is exist and check if have value if the two yes fill it if no put empty
+               
                 RoleName     = HasColumn(r, "RoleName") && r["RoleName"] != DBNull.Value ? r["RoleName"].ToString() : "",
-                // Security question columns are only selected by the forgot-password
-                // lookup, so guard with HasColumn for every other caller.
+                
                 SecurityQuestion   = HasColumn(r, "SecurityQuestion")   && r["SecurityQuestion"]   != DBNull.Value ? r["SecurityQuestion"].ToString()   : "",
                 SecurityAnswerHash = HasColumn(r, "SecurityAnswerHash") && r["SecurityAnswerHash"] != DBNull.Value ? r["SecurityAnswerHash"].ToString() : ""
             };
         }
 
-        // Checks if a column name exists in the current reader result
-        // because i dont always give the rolename so i should handle it to not get error if i dont get the rolename
         private static bool HasColumn(SqlDataReader r, string name)
         {
-            // FieldCount count : Number of columns
             for (int i = 0; i < r.FieldCount; i++)
             {
-                // GetName(i) : return the name of the column at the index i no matter which row
+               
                 if (string.Equals(r.GetName(i), name))
                         return true;
             }
             return false;
         }
 
-        // Create a new user. Returns the new UserId, or -1 if the email is already taken.
+
         public static int RegisterUser(string fullName, string email, string passwordHash,
                                        string phone, string address, int roleId,
                                        string securityQuestion, string securityAnswerHash)
@@ -166,7 +130,7 @@ namespace BookStore
                 {
                     conn.Open();
 
-                    // Step 1 — check if this email is already used
+         
                     SqlCommand check = conn.CreateCommand();
                     check.CommandType = CommandType.Text;
                     check.CommandText = "SELECT COUNT(*) FROM Users WHERE Email = @e";
@@ -174,9 +138,9 @@ namespace BookStore
                     int existing = (int)check.ExecuteScalar();
                     check.Dispose();
 
-                    if (existing > 0) return -1;    // email taken
+                    if (existing > 0) return -1;    
 
-                    // Step 2 — insert the new row; SCOPE_IDENTITY() returns the new UserId
+             
                     SqlCommand insert = conn.CreateCommand();
                     insert.CommandType = CommandType.Text;
                     insert.CommandText = "INSERT INTO Users (FullName, Email, PasswordHash, Phone, Address, RoleId, SecurityQuestion, SecurityAnswerHash) " +
@@ -399,9 +363,9 @@ namespace BookStore
             }
         }
 
-        // ============================================================================
+  
         // CATEGORIES
-        // ============================================================================
+       
 
         public static List<Category> GetAllCategories()
         {
@@ -555,11 +519,11 @@ namespace BookStore
             }
         }
 
-        // ============================================================================
-        // BOOKS
-        // ============================================================================
 
-        // Private helper: converts one reader row into a Book object
+        // BOOKS
+
+
+
         private static Book MapBook(SqlDataReader r)
         {
             return new Book
@@ -860,10 +824,6 @@ namespace BookStore
                 {
                     conn.Open();
 
-                    // Clear every table that has a foreign key to Books, otherwise
-                    // the DELETE FROM Books below fails with an FK violation.
-                    // Some tables are optional (e.g. Wishlist may have been dropped),
-                    // so each runs independently and ignores a missing table.
                     string[] dependentDeletes =
                     {
                         "DELETE FROM Cart WHERE BookId=@id",
@@ -931,9 +891,9 @@ namespace BookStore
             }
         }
 
-        // ============================================================================
+
         // CART
-        // ============================================================================
+
 
         public static List<CartItem> GetCart(int userId)
         {
@@ -1128,9 +1088,9 @@ namespace BookStore
             return count;
         }
 
-        // ============================================================================
+
         // ORDERS
-        // ============================================================================
+
 
         // Private helper: converts one reader row into an Order object
         private static Order MapOrder(SqlDataReader r)
@@ -1163,7 +1123,7 @@ namespace BookStore
 
                     try
                     {
-                        // Step 1 — read cart items inside the transaction
+               
                         var items = new List<CartItem>();
                         SqlCommand read = conn.CreateCommand();
                         read.Transaction = tx;
@@ -1186,7 +1146,7 @@ namespace BookStore
 
                         if (items.Count == 0) { tx.Rollback(); return 0; }
 
-                        // Step 2 — cap each quantity to available stock and sum the total
+               
                         decimal total = 0;
                         foreach (var i in items)
                         {
@@ -1194,7 +1154,7 @@ namespace BookStore
                             total += i.Price * i.Quantity;
                         }
 
-                        // Step 3 — insert the Orders row
+            
                         SqlCommand ins = conn.CreateCommand();
                         ins.Transaction = tx;
                         ins.CommandType = CommandType.Text;
@@ -1205,7 +1165,7 @@ namespace BookStore
                         orderId = Convert.ToInt32(ins.ExecuteScalar());
                         ins.Dispose();
 
-                        // Step 4 — insert order items and reduce stock for each book
+                  
                         foreach (var i in items)
                         {
                             if (i.Quantity <= 0) continue;
@@ -1222,7 +1182,7 @@ namespace BookStore
                             li.Dispose();
                         }
 
-                        // Step 5 — clear the cart
+                
                         SqlCommand cl = conn.CreateCommand();
                         cl.Transaction = tx;
                         cl.CommandType = CommandType.Text;
@@ -1472,9 +1432,9 @@ namespace BookStore
             }
         }
 
-        // ============================================================================
+
         // REVIEWS
-        // ============================================================================
+
 
         public static List<Review> GetReviewsByBook(int bookId)
         {
@@ -1583,9 +1543,9 @@ namespace BookStore
             }
         }
 
-        // ============================================================================
+
         // PAYMENTS
-        // ============================================================================
+
 
         public static int InsertPayment(int orderId, string method, string status, decimal amount)
         {
@@ -1650,9 +1610,9 @@ namespace BookStore
             return list;
         }
 
-        // ============================================================================
+
         // SUPPLIERS (optional table — silent catch)
-        // ============================================================================
+
 
         public static List<Supplier> GetAllSuppliers()
         {
@@ -1727,9 +1687,9 @@ namespace BookStore
             }
         }
 
-        // ============================================================================
+
         // STOCK MOVEMENTS (optional table — silent catch)
-        // ============================================================================
+
 
         public static void InsertStockMovement(int bookId, string type, int qty, int? supplierId, string note, int? userId)
         {
@@ -1793,9 +1753,9 @@ namespace BookStore
             return list;
         }
 
-        // ============================================================================
+
         // ACTIVITY LOG (optional table — silent catch)
-        // ============================================================================
+
 
         public static void LogActivity(int? userId, string action, string details)
         {
@@ -1814,7 +1774,7 @@ namespace BookStore
                     cmd.Dispose();
                     conn.Close();
                 }
-                catch { /* ActivityLogs table is optional */ }
+                catch { }
             }
         }
 
@@ -1845,14 +1805,14 @@ namespace BookStore
                     cmd.Dispose();
                     conn.Close();
                 }
-                catch { /* ActivityLogs table is optional */ }
+                catch {  }
             }
             return list;
         }
 
-        // ============================================================================
+
         // DASHBOARD / REPORTS
-        // ============================================================================
+
 
         public static DashboardStats GetDashboardStats()
         {
@@ -2033,9 +1993,9 @@ namespace BookStore
             }
         }
 
-        // ============================================================================
+
         // BOOK REQUESTS (Wishlist - for books we don't have yet)
-        // ============================================================================
+
 
         public static int InsertBookRequest(int userId, string bookTitle, string author, string isbn, string publisher, string description, string category, int? publishYear)
         {
@@ -2279,9 +2239,9 @@ namespace BookStore
             return count;
         }
 
-        // ============================================================================
+
         // NOTIFICATIONS
-        // ============================================================================
+
 
         public static int InsertNotification(int userId, int? bookRequestId, int? bookId, string title, string message, string type = "BookFound")
         {
@@ -2462,7 +2422,7 @@ namespace BookStore
                 {
                     conn.Open();
 
-                    // Step 1 — find pending requests that match this book's title
+
                     var matches = new List<BookRequest>();
                     SqlCommand find = conn.CreateCommand();
                     find.CommandType = CommandType.Text;
@@ -2479,7 +2439,7 @@ namespace BookStore
                             });
                     find.Dispose();
 
-                    // Step 2 — for each match: create a notification + mark Fulfilled
+
                     foreach (var req in matches)
                     {
                         SqlCommand notif = conn.CreateCommand();

@@ -10,7 +10,7 @@
 *.suo
 *.userprefs
 
-# ==== Database files (binary; rebuild from Database/schema.sql) ====
+# ==== Database files (binary; rebuild from Database/setup.sql) ====
 *.mdf
 *.ldf
 *.ndf
